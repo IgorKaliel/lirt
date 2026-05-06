@@ -1,0 +1,45 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lirt-app
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -lc "composer install && php artisan serve --host=0.0.0.0 --port=8000"
+
+  vite:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lirt-vite
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/var/www/html
+    command: sh -lc "npm install && npm run dev -- --host=0.0.0.0"
+
+  postgres:
+    image: postgres:16
+    container_name: lirt-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: lirt
+      POSTGRES_USER: lirt
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lirt -d lirt"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
